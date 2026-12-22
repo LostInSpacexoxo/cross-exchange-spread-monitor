@@ -106,3 +106,23 @@ test('missing multipliers, inverse contracts, wrong quotes and wrapped-token sub
   t.mock.method(Hl.prototype, 'getSpotMetadata', async () => testCases[10][7][0][2]);
   await assert.rejects(liveReader('spot', 'BTC/USDC')('hyperliquid'), /No matching/);
 });
+
+test('Gate requests fractional contract counts and preserves ticks through SDK HTTP parsing', async t => {
+  const { default: axios } = await import('axios');
+  let requests = 0;
+  const previous = axios.defaults.adapter;
+  t.after(() => { axios.defaults.adapter = previous; });
+  axios.defaults.adapter = async config => {
+    requests++;
+    assert.equal(config.headers.get('X-Gate-Size-Decimal'), '1');
+    assert.equal(config.method, 'get');
+    const data = config.url.endsWith('/contracts/BTC_USDT')
+      ? '{"name":"BTC_USDT","type":"direct","quanto_multiplier":"0.001"}'
+      : '{"bids":[{"p":"99","s":0.1234567890123456789}],"asks":[{"p":"100","s":"2.55"}]}';
+    return { data, status: 200, headers: {}, config };
+  };
+  const s = await liveReader('perp', 'BTC/USDT')('gate');
+  assert.equal(requests, 2);
+  assert.equal(s.bestBidSize, '0.0001234567890123456789');
+  assert.equal(s.bestAskSize, '0.00255');
+});

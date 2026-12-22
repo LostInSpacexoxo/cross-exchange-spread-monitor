@@ -29,12 +29,20 @@ function levels<T>(book: { bids: readonly T[]; asks: readonly T[] }, convert: (r
 }
 
 async function gate(market: Market, base: string, quote: string) {
-  const client = new Gate({}, network);
   const instrument = `${base}_${quote}`;
   if (market === 'spot') {
+    const client = new Gate({}, network);
     return listing(instrument, () => client.getSpotOrderBook({ currency_pair: instrument, limit: 20 }));
   }
   if (quote !== 'USDT') return unavailable(base, quote);
+  // Gate truncates fractional contract sizes unless this header is set.
+  const client = new Gate({}, {
+    ...network,
+    transformRequest: [(body, headers) => {
+      headers.set('X-Gate-Size-Decimal', '1');
+      return body;
+    }],
+  });
   const params = { settle: 'usdt', contract: instrument } as const;
   const meta = await client.getFuturesContract(params);
   if (meta.name !== instrument || meta.type !== 'direct') return unavailable(base, quote);
