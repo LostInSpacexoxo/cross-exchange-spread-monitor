@@ -140,7 +140,7 @@ async function hyperliquid(market: Market, base: string, quote: string) {
   let coin = base;
   if (market === 'spot') {
     const meta = await client.getSpotMetadata();
-    const tokens = new Map(meta.tokens.map(t => [t.index, t.name]));
+    const tokens = new Map(meta.tokens.map(t => [t.index, t.name.toUpperCase()]));
     const pair = meta.universe.find(p => tokens.get(p.tokens[0]) === base && tokens.get(p.tokens[1]) === quote);
     if (!pair) return unavailable(base, quote);
     coin = pair.name;
@@ -149,7 +149,9 @@ async function hyperliquid(market: Market, base: string, quote: string) {
     const denomination = ['PURR', 'HYPE'].includes(base) ? 'USDC' : 'USDT';
     if (quote !== denomination) return unavailable(base, quote);
     const meta = await client.getPerpMetadata();
-    if (!meta.universe.some(c => c.name === base && !c.isDelisted)) return unavailable(base, quote);
+    const asset = meta.universe.find(c => c.name.toUpperCase() === base && !c.isDelisted);
+    if (!asset) return unavailable(base, quote);
+    coin = asset.name;
   }
   return listing(coin, async () => {
     const { levels: [bids, asks] } = await client.getOrderBook({ coin });

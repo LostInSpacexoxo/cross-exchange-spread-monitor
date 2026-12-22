@@ -126,3 +126,14 @@ test('Gate requests fractional contract counts and preserves ticks through SDK H
   assert.equal(s.bestBidSize, '0.0001234567890123456789');
   assert.equal(s.bestAskSize, '0.00255');
 });
+
+test('Hyperliquid preserves native case when resolving a normalized ticker', async t => {
+  t.mock.method(Hl.prototype, 'getPerpMetadata', async () => ({ universe: [{ name: 'kPEPE' }] }));
+  t.mock.method(Hl.prototype, 'getOrderBook', async ({ coin }) => {
+    assert.equal(coin, 'kPEPE');
+    return { levels: [[{ px: '0.01', sz: '4' }], [{ px: '0.02', sz: '8' }]] };
+  });
+  const result = await liveReader('perp', 'KPEPE/USDT')('hyperliquid');
+  assert.equal(result.instrument, 'kPEPE');
+  assert.equal(result.bestBidSize, '4');
+});
