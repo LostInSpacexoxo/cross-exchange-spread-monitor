@@ -105,8 +105,9 @@ export function analyzeSpreads(books: readonly TopOfBook[], options: AnalysisOpt
     }
   }
   pairs.sort((a, b) => new D(b.grossSpreadBps).cmp(a.grossSpreadBps));
+  const opportunities = threshold ? pairs.filter(p => threshold.lte(p.grossSpreadBps)) : pairs;
   return {
     venues, medianMid: median.toFixed(), bestBidVenue: bestBid.exchange, bestAskVenue: bestAsk.exchange,
-    topGap: pairs[0] ?? null, opportunities: threshold ? pairs.filter(p => threshold.lte(p.grossSpreadBps)) : pairs,
+    topGap: opportunities[0] ?? null, opportunities,
   };
 }
