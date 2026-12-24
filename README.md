@@ -1,6 +1,10 @@
 # cross-exchange-spread-monitor
 
 ```sh
+npm install cross-exchange-spread-monitor
+# or run directly:
+npx cross-exchange-spread-monitor --fixture --min-bps 1
+# or install from GitHub:
 npm install github:LostInSpacexoxo/cross-exchange-spread-monitor
 ```
 
